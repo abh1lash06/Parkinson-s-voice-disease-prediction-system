@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import tempfile
@@ -9,9 +10,10 @@ import uuid
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
-import librosa
 import numpy as np
 import soundfile as sf
+from scipy.fft import dct
+from scipy.signal import resample_poly
 
 TARGET_SR = 16000
 
@@ -97,18 +99,42 @@ def convert_to_mono_16k_wav(input_path: str, output_wav_path: str) -> None:
         )
 
 
+def _frame_rms(y: np.ndarray, frame_length: int, hop_length: int) -> np.ndarray:
+    """Compute per-frame RMS energy using pure NumPy."""
+    y = np.asarray(y, dtype=np.float64)
+    if len(y) < frame_length:
+        y = np.pad(y, (0, frame_length - len(y)))
+    n_frames = 1 + (len(y) - frame_length) // hop_length
+    strides = (y.strides[0] * hop_length, y.strides[0])
+    frames = np.lib.stride_tricks.as_strided(y, shape=(n_frames, frame_length), strides=strides)
+    return np.sqrt(np.mean(frames * frames, axis=1))
+
+
 def _trim_silence(y: np.ndarray, sr: int = TARGET_SR) -> np.ndarray:
     """Trim leading/trailing silence and remove long internal silent gaps."""
-    # Trim edges at -35 dB below peak
-    trimmed, _ = librosa.effects.trim(y, top_db=35, frame_length=512, hop_length=128)
-    if len(trimmed) == 0:
-        return trimmed
-    # Split non-silent intervals to remove long dead air
-    intervals = librosa.effects.split(trimmed, top_db=35, frame_length=512, hop_length=128)
-    if len(intervals) == 0:
+    frame_length, hop_length = 512, 128
+    rms = _frame_rms(y, frame_length, hop_length)
+    if len(rms) == 0 or np.max(rms) <= 0:
         return np.array([], dtype=np.float32)
-    chunks = [trimmed[start:end] for start, end in intervals]
-    return np.concatenate(chunks)
+    # -35 dB below peak
+    thresh = np.max(rms) * (10.0 ** (-35.0 / 20.0))
+    active = rms >= thresh
+    if not np.any(active):
+        return np.array([], dtype=np.float32)
+    chunks = []
+    in_chunk = False
+    start = 0
+    for i, flag in enumerate(active):
+        if flag and not in_chunk:
+            start = i * hop_length
+            in_chunk = True
+        elif not flag and in_chunk:
+            end = min(len(y), i * hop_length + frame_length)
+            chunks.append(y[start:end])
+            in_chunk = False
+    if in_chunk:
+        chunks.append(y[start:])
+    return np.concatenate(chunks) if chunks else np.array([], dtype=np.float32)
 
 
 def _yin_f0(
@@ -204,9 +230,7 @@ def _extract_pitch_jitter_shimmer_hnr(
         hop_length=hop_length,
     )
     # Spectral/energy voicing check alongside pitch bounds
-    rms_frames = librosa.feature.rms(
-        y=y, frame_length=frame_length, hop_length=hop_length
-    )[0]
+    rms_frames = _frame_rms(y, frame_length=frame_length, hop_length=hop_length)
     rms_thresh = max(1e-4, float(np.max(rms_frames)) * 0.08)
 
     n_frames = min(len(f0), len(rms_frames))
@@ -282,7 +306,8 @@ def extract_features_from_wav(
     if y.ndim > 1:
         y = np.mean(y, axis=1)
     if sr != TARGET_SR:
-        y = librosa.resample(y, orig_sr=sr, target_sr=TARGET_SR)
+        g = math.gcd(TARGET_SR, sr)
+        y = resample_poly(y, TARGET_SR // g, sr // g).astype(np.float32)
         sr = TARGET_SR
 
     raw_duration = float(len(y) / sr)
@@ -329,8 +354,33 @@ def extract_features_from_wav(
     else:
         y_norm = y_trimmed
 
-    # 13 MFCCs -> 13 means + 13 stds
-    mfcc = librosa.feature.mfcc(y=y_norm, sr=sr, n_mfcc=13, n_fft=512, hop_length=160)
+    # 13 MFCCs -> 13 means + 13 stds (pure NumPy/SciPy, no librosa/numba)
+    n_fft, hop_length, n_mels, n_mfcc = 512, 160, 40, 13
+    y_f = np.asarray(y_norm, dtype=np.float64)
+    if len(y_f) < n_fft:
+        y_f = np.pad(y_f, (0, n_fft - len(y_f)))
+    n_frames = 1 + (len(y_f) - n_fft) // hop_length
+    strides = (y_f.strides[0] * hop_length, y_f.strides[0])
+    frames = np.lib.stride_tricks.as_strided(y_f, shape=(n_frames, n_fft), strides=strides)
+    window = np.hanning(n_fft)
+    power_spec = np.abs(np.fft.rfft(frames * window, n=n_fft, axis=1)) ** 2
+
+    low_mel = 0.0
+    high_mel = 2595.0 * np.log10(1.0 + (sr / 2.0) / 700.0)
+    mel_pts = np.linspace(low_mel, high_mel, n_mels + 2)
+    hz_pts = 700.0 * (10.0 ** (mel_pts / 2595.0) - 1.0)
+    bins = np.floor((n_fft + 1) * hz_pts / sr).astype(int)
+    fb = np.zeros((n_mels, n_fft // 2 + 1), dtype=np.float64)
+    for m in range(1, n_mels + 1):
+        f_left, f_center, f_right = bins[m - 1], bins[m], bins[m + 1]
+        if f_center > f_left:
+            fb[m - 1, f_left:f_center] = (np.arange(f_left, f_center) - f_left) / (f_center - f_left)
+        if f_right > f_center:
+            fb[m - 1, f_center:f_right] = (f_right - np.arange(f_center, f_right)) / (f_right - f_center)
+
+    mel_energy = np.maximum(power_spec @ fb.T, 1e-10)
+    log_mel = np.log(mel_energy)
+    mfcc = dct(log_mel, type=2, axis=1, norm="ortho")[:, :n_mfcc].T
     mfcc_means = np.mean(mfcc, axis=1)
     mfcc_stds = np.std(mfcc, axis=1)
 

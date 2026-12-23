@@ -10,3 +10,4 @@ reportlab>=4.2.0
 requests>=2.32.0
 huggingface_hub>=0.25.0
 joblib>=1.4.0
+gunicorn>=21.2.0

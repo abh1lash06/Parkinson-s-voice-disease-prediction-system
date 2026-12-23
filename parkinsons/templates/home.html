@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero-split">
+  <div>
+    <div class="sig-status">
+      <span class="sig-dot" aria-hidden="true"></span>
+      <span>16 kHz mono acoustic screening &middot; Raw audio deleted after analysis</span>
+    </div>
+    <h1 class="font-display" style="font-size: clamp(38px, 4.5vw, 56px); margin-bottom: 16px;">
+      Screen your voice for Parkinson’s-like acoustic patterns
+    </h1>
+    <p class="secondary" style="margin-bottom: 24px;">
+      Record a 5–10 second sustained vowel or short spoken sentence to measure 33 vocal biomarkers
+      (MFCCs, pitch, jitter, shimmer, HNR) with a participant-independent Random Forest model.
+    </p>
+    <div class="btn-row" style="margin-bottom: 20px;">
+      {% if user %}
+        <a href="{{ url_for('test_vowel') }}" class="btn">Start sustained-vowel test</a>
+        <a href="{{ url_for('test_reading') }}" class="btn btn-secondary">Start reading test</a>
+      {% else %}
+        <a href="{{ url_for('register') }}" class="btn">Create private account</a>
+        <a href="{{ url_for('login') }}" class="btn btn-secondary">Sign in</a>
+      {% endif %}
+    </div>
+    <div class="disclaimer-box">
+      <strong>Not a diagnosis — see a doctor:</strong> VoiceScreen gives an experimental screening estimate only.
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span style="font-weight: 500; font-size: 14px;">Acoustic signal instrument</span>
+      <span class="font-mono muted">/a/ &middot; 16 kHz PCM</span>
+    </div>
+    <div class="instrument-wrap">
+      <canvas class="instrument-canvas" data-acoustic-viz="preview" aria-label="Acoustic waveform preview"></canvas>
+      <div class="instrument-meta">
+        <span>33 extracted features</span>
+        <span class="font-mono">Low &lt;35% &middot; Mod 35–64% &middot; High &ge;65%</span>
+      </div>
+    </div>
+    <div class="grid-3" style="margin-top: 16px;">
+      <div>
+        <div class="stat-label">Holdout AUC</div>
+        <div class="stat-value" style="font-size: 20px;">0.988</div>
+      </div>
+      <div>
+        <div class="stat-label">Holdout N</div>
+        <div class="stat-value" style="font-size: 20px;">397</div>
+      </div>
+      <div>
+        <div class="stat-label">Audio retention</div>
+        <div class="stat-value" style="font-size: 20px;">0s</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="grid-asym">
+  <div class="panel">
+    <h2>Two standardized speech protocols</h2>
+    <p class="muted" style="margin-bottom: 16px;">Both tasks feed a single scikit-learn Random Forest classifier with a speech-mode flag.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Sustained vowel (/a/)</h3>
+        <p class="muted" style="margin-bottom: 12px;">
+          Hold a steady “AAAA” sound for 5–10 seconds to measure phonation stability, jitter, shimmer, and HNR.
+        </p>
+        <a href="{{ url_for('test_vowel' if user else 'login') }}" class="btn btn-sm btn-secondary">Open vowel test</a>
+      </div>
+      <div class="card">
+        <h3>Reading passage</h3>
+        <p class="muted" style="margin-bottom: 12px;">
+          Read a displayed English sentence aloud (up to 10 seconds) to evaluate connected speech prosody.
+        </p>
+        <a href="{{ url_for('test_reading' if user else 'login') }}" class="btn btn-sm btn-secondary">Open reading test</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Risk band scale</h2>
+    <p class="muted">Example screening estimate at 28% (Low risk band).</p>
+    <div class="risk-scale-track">
+      <div class="risk-seg-low"></div>
+      <div class="risk-seg-mod"></div>
+      <div class="risk-seg-high"></div>
+      <div class="risk-marker" style="left: 28%;"></div>
+    </div>
+    <div class="risk-labels" style="margin-bottom: 16px;">
+      <span>0% Low</span>
+      <span>35% Mod</span>
+      <span>65%+ High</span>
+    </div>
+    <p class="muted" style="margin-bottom: 0;">
+      Every saved result includes a two-page ReportLab PDF with measured biomarkers, holdout validation metrics, and full medical disclaimers.
+    </p>
+  </div>
+</div>
+{% endblock %}

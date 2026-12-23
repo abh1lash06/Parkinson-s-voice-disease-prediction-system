@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width: 480px; margin: 16px auto;">
+  <h1 class="font-display" style="font-size: 32px;">Create account</h1>
+  <p class="muted" style="margin-bottom: 20px;">Results and biomarkers are strictly isolated to your account.</p>
+
+  <form method="POST" action="{{ url_for('register') }}">
+    <div class="form-group">
+      <label for="full_name">Full name</label>
+      <input type="text" id="full_name" name="full_name" required placeholder="Alex Morgan" />
+    </div>
+    <div class="form-group">
+      <label for="email">Email address</label>
+      <input type="email" id="email" name="email" required placeholder="you@example.com" />
+    </div>
+    <div class="form-group">
+      <label for="age">Age (optional)</label>
+      <input type="number" id="age" name="age" min="18" max="120" placeholder="58" />
+    </div>
+    <div class="form-group">
+      <label for="password">Password (min 8 characters)</label>
+      <input type="password" id="password" name="password" minlength="8" required />
+    </div>
+    <button type="submit" class="btn" style="width: 100%;">Create account</button>
+  </form>
+
+  <p class="muted" style="margin-top: 16px; text-align: center;">
+    Already registered? <a href="{{ url_for('login') }}">Sign in</a>
+  </p>
+</div>
+{% endblock %}

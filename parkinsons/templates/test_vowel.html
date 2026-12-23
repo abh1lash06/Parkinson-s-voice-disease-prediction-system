@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Sustained-Vowel Test{% endblock %}
+
+{% block content %}
+<div id="recorder-app" data-test-type="vowel" data-max-seconds="10">
+  <div class="panel">
+    <div class="sig-status">
+      <span class="sig-dot" aria-hidden="true"></span>
+      <span>Protocol 01 &middot; Phonation stability (5–10 seconds)</span>
+    </div>
+    <h1 class="font-display" style="font-size: 34px; margin-bottom: 8px;">Sustained-Vowel Test (/a/)</h1>
+    <p class="secondary" style="margin-bottom: 16px;">
+      Take a comfortable breath and hold a steady <strong>“AAAA”</strong> for 5–10 seconds at your normal volume. Recording stops automatically at 10 seconds.
+    </p>
+
+    <div class="instrument-wrap" style="margin-bottom: 16px;">
+      <canvas class="instrument-canvas" data-acoustic-viz="live" aria-label="Live microphone waveform"></canvas>
+      <div class="instrument-meta">
+        <span>Live acoustic waveform</span>
+        <span class="font-mono">16 kHz mono PCM</span>
+      </div>
+    </div>
+
+    <div class="prompt-box" id="prompt-display">
+      Hold a steady “AAAA” (/a/) for 5–10 seconds
+    </div>
+
+    <div id="analysis-error" class="alert alert-error" style="display: none;"></div>
+
+    <h2>Live browser recording</h2>
+    <div class="meter-wrap">
+      <div class="timer-row">
+        <span>Timer</span>
+        <span id="record-timer">0.0s / 10.0s</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="record-progress"></div>
+      </div>
+    </div>
+
+    <div class="meter-wrap">
+      <div class="timer-row">
+        <span>Input level</span>
+        <span>Microphone</span>
+      </div>
+      <div class="meter-track">
+        <div class="level-fill" id="input-level"></div>
+      </div>
+    </div>
+
+    <p class="muted" id="recorder-status">Ready to record</p>
+    <div class="btn-row">
+      <button type="button" id="btn-start-record" class="btn">Start recording</button>
+      <button type="button" id="btn-stop-record" class="btn btn-secondary" disabled>Stop</button>
+      <button type="button" id="btn-submit-recording" class="btn" disabled>Analyze recording</button>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom: 24px;">
+    <div class="panel" style="margin-bottom: 0;">
+      <h2>Upload audio file</h2>
+      <p class="muted">Accepts WAV, MP3, OGG, WEBM, M4A, and FLAC.</p>
+      <form id="upload-form">
+        <div class="form-group">
+          <label for="audio-file-input">Audio file</label>
+          <input type="file" id="audio-file-input" name="audio" accept="audio/*,.wav,.mp3,.ogg,.webm,.m4a,.flac" required />
+        </div>
+        <button type="submit" class="btn">Upload and analyze</button>
+      </form>
+    </div>
+
+    <div class="panel" style="margin-bottom: 0;">
+      <h2>Built-in sample clips</h2>
+      <p class="muted">Test the pipeline with held-out validation recordings.</p>
+      {% if samples %}
+        <div class="btn-row">
+          {% for s in samples %}
+            <button type="button" class="btn btn-secondary btn-run-sample" data-sample-id="{{ s.id }}">
+              {{ s.label }}
+            </button>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No built-in vowel sample clips found in <code>sample_audio/</code>.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="disclaimer-box">
+    <strong>Not a diagnosis — see a doctor:</strong> Results are an experimental acoustic screening estimate only.
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/recorder.js') }}"></script>
+{% endblock %}

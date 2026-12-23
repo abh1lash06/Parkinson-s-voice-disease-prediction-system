@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width: 440px; margin: 16px auto;">
+  <h1 class="font-display" style="font-size: 32px;">Sign in</h1>
+  <p class="muted" style="margin-bottom: 20px;">Access your voice screening tests, history, and PDF reports.</p>
+
+  <form method="POST" action="{{ url_for('login') }}">
+    <div class="form-group">
+      <label for="email">Email address</label>
+      <input type="email" id="email" name="email" required placeholder="you@example.com" />
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required />
+    </div>
+    <button type="submit" class="btn" style="width: 100%;">Sign in</button>
+  </form>
+
+  <p class="muted" style="margin-top: 16px; text-align: center;">
+    No account yet? <a href="{{ url_for('register') }}">Create an account</a>
+  </p>
+</div>
+{% endblock %}

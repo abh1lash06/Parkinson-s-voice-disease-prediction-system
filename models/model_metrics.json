@@ -1,0 +1,138 @@
+{
+  "dataset": {
+    "total_participants": 146,
+    "total_examples": 1432,
+    "train_participants": 109,
+    "train_examples": 1035,
+    "holdout_participants": 37,
+    "holdout_examples": 397,
+    "holdout_vowel_examples": 45,
+    "holdout_reading_examples": 352
+  },
+  "holdout": {
+    "overall": {
+      "n_examples": 397,
+      "roc_auc": 0.988,
+      "accuracy": 0.932,
+      "sensitivity": 0.8939,
+      "specificity": 0.9698,
+      "f1": 0.9291,
+      "confusion_matrix": [
+        [
+          193,
+          6
+        ],
+        [
+          21,
+          177
+        ]
+      ]
+    },
+    "vowel": {
+      "n_examples": 45,
+      "roc_auc": 0.7728,
+      "accuracy": 0.6889,
+      "sensitivity": 0.6667,
+      "specificity": 0.7143,
+      "f1": 0.6957,
+      "confusion_matrix": [
+        [
+          15,
+          6
+        ],
+        [
+          8,
+          16
+        ]
+      ]
+    },
+    "reading": {
+      "n_examples": 352,
+      "roc_auc": 0.9967,
+      "accuracy": 0.9631,
+      "sensitivity": 0.9253,
+      "specificity": 1.0,
+      "f1": 0.9612,
+      "confusion_matrix": [
+        [
+          178,
+          0
+        ],
+        [
+          13,
+          161
+        ]
+      ]
+    }
+  },
+  "cv_4fold": {
+    "n_examples": 1035,
+    "roc_auc_mean": 0.9921,
+    "accuracy_mean": 0.9421,
+    "sensitivity_mean": 0.9629,
+    "specificity_mean": 0.9184,
+    "f1_mean": 0.9461
+  },
+  "top_features": [
+    {
+      "feature": "hnr",
+      "importance": 0.1099
+    },
+    {
+      "feature": "mfcc_mean_3",
+      "importance": 0.09589
+    },
+    {
+      "feature": "pitch_std",
+      "importance": 0.09475
+    },
+    {
+      "feature": "mfcc_mean_6",
+      "importance": 0.06597
+    },
+    {
+      "feature": "mfcc_mean_4",
+      "importance": 0.0635
+    },
+    {
+      "feature": "mfcc_mean_1",
+      "importance": 0.05549
+    },
+    {
+      "feature": "mfcc_mean_9",
+      "importance": 0.04995
+    },
+    {
+      "feature": "mfcc_mean_8",
+      "importance": 0.0465
+    },
+    {
+      "feature": "mfcc_mean_2",
+      "importance": 0.0415
+    },
+    {
+      "feature": "mfcc_std_1",
+      "importance": 0.03866
+    },
+    {
+      "feature": "mfcc_mean_7",
+      "importance": 0.03688
+    },
+    {
+      "feature": "mfcc_mean_10",
+      "importance": 0.0351
+    },
+    {
+      "feature": "mfcc_mean_5",
+      "importance": 0.0261
+    },
+    {
+      "feature": "mfcc_mean_11",
+      "importance": 0.02094
+    },
+    {
+      "feature": "mfcc_std_4",
+      "importance": 0.01837
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Result {{ result.result_code }}{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px;">
+    <div>
+      <div class="sig-status">
+        <span class="sig-dot" aria-hidden="true"></span>
+        <span>{{ 'Sustained vowel (/a/)' if result.test_type == 'vowel' else 'Reading passage' }} &middot; {{ result.created_at }}</span>
+      </div>
+      <h1 class="font-display" style="font-size: 32px; margin-bottom: 0;">Screening Estimate: {{ result.result_code }}</h1>
+    </div>
+    <div class="btn-row">
+      <a href="{{ url_for('download_result_pdf', result_id=result.id) }}" class="btn">Download 2-page PDF</a>
+      <a href="{{ url_for('history') }}" class="btn btn-secondary">History</a>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="stat-label">Parkinson’s-like likelihood</div>
+      <div class="stat-value">{{ result.likelihood_pct }}%</div>
+      <div class="muted">Non-diagnostic probability estimate</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Risk band</div>
+      <div style="margin: 8px 0;">
+        <span class="badge badge-{{ result.risk_band }}">{{ result.risk_band }} risk</span>
+      </div>
+      <div class="muted">Low &lt;35% &middot; Mod 35–64% &middot; High &ge;65%</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Model confidence</div>
+      <div class="stat-value">{{ result.confidence_pct }}%</div>
+      <div class="muted">Random Forest margin &amp; tree agreement</div>
+    </div>
+  </div>
+
+  <div style="margin-top: 20px;">
+    <div class="timer-row">
+      <span>0–100% screening likelihood scale</span>
+      <span>{{ result.likelihood_pct }}% ({{ result.risk_band }} risk)</span>
+    </div>
+    <div class="risk-scale-track">
+      <div class="risk-seg-low"></div>
+      <div class="risk-seg-mod"></div>
+      <div class="risk-seg-high"></div>
+      <div class="risk-marker" style="left: {{ [100, [0, result.likelihood_pct]|max]|min }}%;"></div>
+    </div>
+    <div class="risk-labels">
+      <span>0% Low (&lt;35%)</span>
+      <span>35–64% Moderate</span>
+      <span>100% High (&ge;65%)</span>
+    </div>
+  </div>
+</div>
+
+<div class="disclaimer-box" style="margin-bottom: 24px;">
+  <strong>Not a diagnosis — see a doctor:</strong>
+  This VoiceScreen output is an experimental acoustic screening estimate, not a medical diagnosis.
+  Colds, fatigue, background noise, or microphone hardware can affect voice acoustics. Consult a qualified physician or neurologist for clinical evaluation.
+</div>
+
+<div class="panel">
+  <h2>Test details</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <tbody>
+        <tr>
+          <th>Test mode</th>
+          <td>{{ 'Sustained vowel (/a/)' if result.test_type == 'vowel' else 'Reading passage' }}</td>
+          <th>Input source</th>
+          <td>{{ result.input_source | title }}</td>
+        </tr>
+        <tr>
+          <th>Raw duration</th>
+          <td class="num">{{ result.raw_duration_sec }} s</td>
+          <th>Voiced / trimmed duration</th>
+          <td class="num">{{ result.trimmed_duration_sec }} s</td>
+        </tr>
+        <tr>
+          <th>Prompt</th>
+          <td colspan="3">{{ result.prompt_text or 'N/A' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Measured acoustic features (33 extracted)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Acoustic feature</th>
+          <th>Measured value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in feature_rows %}
+          <tr>
+            <td><strong>{{ row.name }}</strong></td>
+            <td class="num">{{ row.value }}</td>
+            <td class="muted">{{ row.note }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

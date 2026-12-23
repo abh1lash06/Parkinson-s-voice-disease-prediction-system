@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
+    <div>
+      <div class="sig-status">
+        <span class="sig-dot" aria-hidden="true"></span>
+        <span>Signed in as {{ user.full_name }}</span>
+      </div>
+      <h1 class="font-display" style="font-size: 32px; margin-bottom: 4px;">Screening overview</h1>
+      <p class="muted" style="margin-bottom: 0;">
+        Saved results: <span class="num">{{ total_count }}</span>
+      </p>
+    </div>
+    <div class="btn-row">
+      <a href="{{ url_for('test_vowel') }}" class="btn">Sustained-Vowel Test</a>
+      <a href="{{ url_for('test_reading') }}" class="btn btn-secondary">Reading Test</a>
+      <a href="{{ url_for('history') }}" class="btn btn-secondary">History</a>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Recent screening results</h2>
+  {% if recent_results %}
+    <div class="result-list">
+      {% for r in recent_results %}
+        <div class="result-item">
+          <div class="result-item-main">
+            <div>
+              <strong class="font-mono">{{ r.result_code }}</strong> &middot;
+              {{ 'Sustained vowel (/a/)' if r.test_type == 'vowel' else 'Reading passage' }}
+              <span class="badge badge-{{ r.risk_band }}">{{ r.risk_band }} risk</span>
+            </div>
+            <div class="muted">
+              Likelihood <span class="num">{{ r.likelihood_pct }}%</span> &middot;
+              Confidence <span class="num">{{ r.confidence_pct }}%</span> &middot;
+              {{ r.created_at }}
+            </div>
+          </div>
+          <div class="result-item-actions">
+            <a href="{{ url_for('view_result', result_id=r.id) }}" class="btn btn-sm">View</a>
+            <a href="{{ url_for('download_result_pdf', result_id=r.id) }}" class="btn btn-sm btn-secondary">PDF</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No screening results yet. Start a Sustained-Vowel or Reading test above.</p>
+  {% endif %}
+</div>
+
+<div class="disclaimer-box">
+  <strong>Not a diagnosis — see a doctor:</strong> VoiceScreen outputs are experimental acoustic screening estimates only.
+</div>
+{% endblock %}

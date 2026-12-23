@@ -111,6 +111,83 @@ def _trim_silence(y: np.ndarray, sr: int = TARGET_SR) -> np.ndarray:
     return np.concatenate(chunks)
 
 
+def _yin_f0(
+    y: np.ndarray,
+    fmin: float = 65.0,
+    fmax: float = 400.0,
+    sr: int = TARGET_SR,
+    frame_length: int = 1024,
+    hop_length: int = 256,
+    trough_threshold: float = 0.1,
+) -> np.ndarray:
+    """Fast vectorized pure-NumPy YIN pitch estimator (avoids numba JIT issues)."""
+    y = np.asarray(y, dtype=np.float64)
+    if len(y) < frame_length:
+        y = np.pad(y, (0, frame_length - len(y)))
+
+    # Frame the signal into (n_frames, frame_length)
+    n_frames = 1 + (len(y) - frame_length) // hop_length
+    strides = (y.strides[0] * hop_length, y.strides[0])
+    frames = np.lib.stride_tricks.as_strided(y, shape=(n_frames, frame_length), strides=strides)
+
+    min_period = max(2, int(np.floor(sr / fmax)))
+    max_period = min(frame_length // 2, int(np.ceil(sr / fmin)))
+    if max_period <= min_period:
+        return np.full(n_frames, fmin, dtype=np.float64)
+
+    # Difference function via FFT autocorrelation
+    fft_len = 1 << (2 * frame_length - 1).bit_length()
+    F = np.fft.rfft(frames, n=fft_len, axis=1)
+    acf = np.fft.irfft(F * np.conj(F), n=fft_len, axis=1)[:, : max_period + 1]
+
+    # Cumulative energy terms for d(tau) = E1 + E2 - 2*acf(tau)
+    sq = frames * frames
+    csum = np.concatenate([np.zeros((n_frames, 1)), np.cumsum(sq, axis=1)], axis=1)
+    e1 = csum[:, frame_length - np.arange(max_period + 1)]
+    e2 = csum[:, frame_length:] - csum[:, : max_period + 1]
+    # Align: for lag tau, sum_{j=0}^{W-1-tau} (x[j] - x[j+tau])^2
+    # Using W = frame_length // 2 for standard YIN window
+    W = frame_length // 2
+    e1_w = csum[:, W : W + 1]  # energy of first W samples
+    e2_w = csum[:, W : W + max_period + 1] - csum[:, : max_period + 1]
+    # Recompute acf over W samples: pad frames[:, :W] and frames
+    F1 = np.fft.rfft(frames[:, :W], n=fft_len, axis=1)
+    F2 = np.fft.rfft(frames, n=fft_len, axis=1)
+    acf_w = np.fft.irfft(np.conj(F1) * F2, n=fft_len, axis=1)[:, : max_period + 1]
+    diff = np.maximum(0.0, e1_w + e2_w - 2.0 * acf_w)
+
+    # Cumulative mean normalized difference function (CMNDF)
+    cmndf = np.ones_like(diff)
+    taus = np.arange(1, max_period + 1, dtype=np.float64)
+    cum_diff = np.cumsum(diff[:, 1:], axis=1)
+    denom = np.where(cum_diff > 1e-12, cum_diff, 1e-12)
+    cmndf[:, 1:] = diff[:, 1:] * taus / denom
+
+    # Pick first local minimum below trough_threshold in [min_period, max_period]
+    sub = cmndf[:, min_period : max_period + 1]
+    f0 = np.empty(n_frames, dtype=np.float64)
+    for i in range(n_frames):
+        row = sub[i]
+        # Find local minima
+        below = np.where(row < trough_threshold)[0]
+        if len(below) > 0:
+            idx = below[0]
+            while idx + 1 < len(row) and row[idx + 1] < row[idx]:
+                idx += 1
+        else:
+            idx = int(np.argmin(row))
+
+        tau = min_period + idx
+        # Parabolic interpolation around tau
+        if 0 < idx < len(row) - 1:
+            s0, s1, s2 = row[idx - 1], row[idx], row[idx + 1]
+            d = 2.0 * (s0 - 2.0 * s1 + s2)
+            if abs(d) > 1e-12:
+                tau = tau + np.clip((s0 - s2) / d, -0.5, 0.5)
+        f0[i] = sr / max(tau, 1e-6)
+    return f0
+
+
 def _extract_pitch_jitter_shimmer_hnr(
     y: np.ndarray, sr: int = TARGET_SR
 ) -> Tuple[float, float, float, float, float, float]:
@@ -118,7 +195,7 @@ def _extract_pitch_jitter_shimmer_hnr(
     frame_length = 1024
     hop_length = 256
 
-    f0 = librosa.yin(
+    f0 = _yin_f0(
         y,
         fmin=65.0,
         fmax=400.0,

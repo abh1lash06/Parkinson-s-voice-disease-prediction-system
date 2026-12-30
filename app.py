@@ -29,6 +29,7 @@ from voicescreen.db import (
     close_db,
     create_screening_result,
     create_user,
+    delete_all_results_for_user,
     delete_result_for_user,
     get_screening_result_for_user,
     get_user_by_email,
@@ -317,6 +318,45 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         flash("Screening result deleted.", "info")
         return redirect(url_for("history"))
 
+    def _build_profile_context(user: Dict[str, Any]) -> Dict[str, Any]:
+        results = list_results_for_user(user["id"], limit=50)
+        total_recordings = len(results)
+        latest_result = results[0] if results else None
+        last_screening_date = (
+            latest_result["created_at"][:10] if latest_result else None
+        )
+        quality_scores = [
+            float(r.get("features", {}).get("voiced_fraction", 0.0)) * 100.0
+            for r in results
+            if isinstance(r.get("features"), dict)
+            and r["features"].get("voiced_fraction") is not None
+        ]
+        avg_quality_score = (
+            round(sum(quality_scores) / len(quality_scores), 1)
+            if quality_scores
+            else None
+        )
+        trend_points = [
+            {
+                "id": r["id"],
+                "date": r["created_at"][:10],
+                "likelihood_pct": float(r["likelihood_pct"]),
+                "jitter": round(float(r.get("features", {}).get("jitter", 0.0)) * 100.0, 2),
+                "shimmer": round(float(r.get("features", {}).get("shimmer", 0.0)) * 100.0, 2),
+                "hnr": round(float(r.get("features", {}).get("hnr", 0.0)), 1),
+                "test_type": r["test_type"],
+            }
+            for r in reversed(results[:10])
+        ]
+        return {
+            "results": results[:6],
+            "total_recordings": total_recordings,
+            "last_screening_date": last_screening_date,
+            "latest_result": latest_result,
+            "avg_quality_score": avg_quality_score,
+            "trend_points": trend_points,
+        }
+
     @app.route("/profile", methods=["GET", "POST"])
     @login_required
     def profile() -> Any:
@@ -331,7 +371,7 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
 
             if not full_name:
                 flash("Full name cannot be empty.", "error")
-                return render_template("profile.html"), 400
+                return render_template("profile.html", **_build_profile_context(user)), 400
 
             age: Optional[int] = None
             if age_raw:
@@ -341,11 +381,11 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
                         raise ValueError()
                 except ValueError:
                     flash("Age must be a number between 18 and 120.", "error")
-                    return render_template("profile.html"), 400
+                    return render_template("profile.html", **_build_profile_context(user)), 400
 
             if new_password and len(new_password) < 8:
                 flash("New password must be at least 8 characters.", "error")
-                return render_template("profile.html"), 400
+                return render_template("profile.html", **_build_profile_context(user)), 400
 
             update_user_profile(
                 user_id=user["id"],
@@ -357,7 +397,55 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
             flash("Profile updated successfully.", "success")
             return redirect(url_for("profile"))
 
-        return render_template("profile.html")
+        return render_template("profile.html", **_build_profile_context(user))
+
+    @app.route("/profile/delete-data", methods=["POST"])
+    @login_required
+    def profile_delete_data() -> Any:
+        user = current_user()
+        assert user is not None
+        deleted_count = delete_all_results_for_user(user["id"])
+        flash(
+            f"Deleted {deleted_count} screening record(s) from your profile.",
+            "success",
+        )
+        return redirect(url_for("profile"))
+
+    @app.route("/profile/export", methods=["GET"])
+    @login_required
+    def profile_export() -> Any:
+        user = current_user()
+        assert user is not None
+        results = list_results_for_user(user["id"], limit=500)
+        payload = {
+            "profile": {
+                "full_name": user["full_name"],
+                "email": user["email"],
+                "age": user.get("age"),
+                "notes": user.get("notes"),
+                "created_at": user["created_at"],
+            },
+            "screenings": [
+                {
+                    "id": r["id"],
+                    "created_at": r["created_at"],
+                    "test_type": r["test_type"],
+                    "likelihood_pct": r["likelihood_pct"],
+                    "confidence_pct": r["confidence_pct"],
+                    "risk_band": r["risk_band"],
+                    "duration_sec": r.get("duration_sec"),
+                    "features": r.get("features"),
+                }
+                for r in results
+            ],
+        }
+        return Response(
+            json.dumps(payload, indent=2),
+            mimetype="application/json",
+            headers={
+                "Content-Disposition": "attachment; filename=voicescreen-my-data.json"
+            },
+        )
 
     # ---------------- Audio Analysis & Sample Endpoints ----------------
 

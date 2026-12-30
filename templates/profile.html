@@ -1,25 +1,241 @@
 {% extends "base.html" %}
-{% block title %}Profile{% endblock %}
+{% block title %}Profile &amp; Screening Hub{% endblock %}
 
 {% block content %}
-<div class="panel" style="max-width: 560px; margin: 16px auto;">
-  <h1 class="font-display" style="font-size: 32px; margin-bottom: 4px;">Profile</h1>
-  <p class="muted" style="margin-bottom: 20px;">
-    Account: <strong>{{ user.email }}</strong> &middot; Member since {{ user.created_at }}
-  </p>
+<style>
+  .profile-identity-card {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 24px;
+    margin-bottom: 12px;
+  }
+  .profile-id-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 240px;
+  }
+  .avatar-badge {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent-soft, rgba(15, 118, 110, 0.12));
+    color: var(--accent, #0f766e);
+    border: 1px solid var(--border, #d8e2dc);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    background: rgba(15, 118, 110, 0.1);
+    color: #0f766e;
+    border: 1px solid rgba(15, 118, 110, 0.25);
+  }
+  .context-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: var(--surface-alt, #f4f7f5);
+    color: var(--text-muted, #55645e);
+    border: 1px solid var(--border, #d8e2dc);
+  }
+  .subtle-disclaimer {
+    font-size: 12.5px;
+    color: var(--text-muted, #55645e);
+    background: var(--surface-alt, #f4f7f5);
+    border: 1px solid var(--border, #d8e2dc);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+  }
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+  .bento-span-3 { grid-column: span 3; }
+  .bento-span-2 { grid-column: span 2; }
+  .bento-span-1 { grid-column: span 1; }
+  @media (max-width: 960px) {
+    .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bento-span-3, .bento-span-2 { grid-column: span 2; }
+  }
+  @media (max-width: 640px) {
+    .bento-grid { grid-template-columns: 1fr; }
+    .bento-span-3, .bento-span-2, .bento-span-1 { grid-column: span 1; }
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 768px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .kpi-box {
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #d8e2dc);
+    background: var(--surface-alt, #f8faf9);
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--text-muted, #55645e);
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .trend-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .trend-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border, #d8e2dc);
+    background: transparent;
+    cursor: pointer;
+    color: inherit;
+  }
+  .trend-btn.active {
+    background: var(--accent, #0f766e);
+    color: #fff;
+    border-color: var(--accent, #0f766e);
+  }
+  .screenings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .screening-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border, #d8e2dc);
+    border-radius: 10px;
+  }
+  .risk-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .risk-Low { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+  .risk-Moderate { background: rgba(217, 119, 6, 0.14); color: #b45309; }
+  .risk-High { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+  .pref-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border, #d8e2dc);
+  }
+  .pref-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .btn-danger-outline {
+    background: transparent;
+    color: #b91c1c;
+    border: 1px solid rgba(185, 28, 28, 0.4);
+  }
+  .btn-danger-outline:hover {
+    background: rgba(185, 28, 28, 0.08);
+  }
+  [data-theme="dark"] body,
+  [data-theme="dark"] {
+    background: #0f1715;
+    color: #e6efeb;
+  }
+  [data-theme="dark"] .panel,
+  [data-theme="dark"] .kpi-box,
+  [data-theme="dark"] .subtle-disclaimer,
+  [data-theme="dark"] .context-pill {
+    background: #17221f;
+    border-color: #283833;
+    color: #e6efeb;
+  }
+</style>
 
-  <form method="POST" action="{{ url_for('profile') }}">
-    <div class="form-group">
-      <label for="full_name">Full name</label>
-      <input type="text" id="full_name" name="full_name" value="{{ user.full_name }}" required />
+{# 1. Top Identity Card #}
+{% set name_parts = (user.full_name or user.email).split() %}
+{% set initials = (name_parts[0][0] ~ (name_parts[1][0] if name_parts|length > 1 else ''))|upper %}
+
+<div class="panel profile-identity-card">
+  <div class="profile-id-left">
+    <div class="avatar-badge" aria-hidden="true">{{ initials }}</div>
+    <div>
+      <h1 class="font-display" style="font-size: 26px; margin: 0;">{{ user.full_name }}</h1>
+      <div class="muted" style="font-size: 13px; margin-top: 2px;">{{ user.email }}</div>
+      <div class="pill-row">
+        <span class="status-pill">
+          <span class="sig-dot" aria-hidden="true"></span>
+          Active Screening Profile
+        </span>
+        {% if user.age is not none %}
+          <span class="context-pill">Age {{ user.age }}</span>
+        {% endif %}
+        <span class="context-pill">Member since {{ user.created_at[:10] }}</span>
+      </div>
     </div>
-    <div class="form-group">
-      <label for="age">Age (optional)</label>
-      <input type="number" id="age" name="age" min="18" max="120" value="{{ user.age if user.age is not none else '' }}" />
+  </div>
+
+  <div class="btn-row" style="margin: 0;">
+    <a href="{{ url_for('test_vowel') }}" class="btn">Start New Voice Test</a>
+    <button type="button" id="toggleEditProfileBtn" class="btn btn-secondary">Edit Profile</button>
+  </div>
+</div>
+
+<div class="subtle-disclaimer">
+  <strong>Non-diagnostic screening notice:</strong> VoiceScreen estimates are experimental acoustic biomarkers only and do not constitute a medical diagnosis. Consult a qualified clinician for medical advice.
+</div>
+
+{# Collapsible Edit Profile Panel #}
+<div id="editProfilePanel" class="panel" style="display: none; margin-bottom: 20px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+    <h2 style="margin: 0;">Edit Profile</h2>
+    <button type="button" id="closeEditProfileBtn" class="btn btn-sm btn-secondary">Close</button>
+  </div>
+  <form method="POST" action="{{ url_for('profile') }}">
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="full_name">Full name</label>
+        <input type="text" id="full_name" name="full_name" value="{{ user.full_name }}" required />
+      </div>
+      <div class="form-group">
+        <label for="age">Age (optional)</label>
+        <input type="number" id="age" name="age" min="18" max="120" value="{{ user.age if user.age is not none else '' }}" />
+      </div>
     </div>
     <div class="form-group">
       <label for="notes">Personal notes (optional)</label>
-      <textarea id="notes" name="notes" rows="3" placeholder="Optional recording notes">{{ user.notes or '' }}</textarea>
+      <textarea id="notes" name="notes" rows="2" placeholder="Optional baseline or recording notes">{{ user.notes or '' }}</textarea>
     </div>
     <div class="form-group">
       <label for="new_password">New password (leave blank to keep current)</label>
@@ -28,4 +244,242 @@
     <button type="submit" class="btn">Save profile</button>
   </form>
 </div>
+
+{# 2. Bento Grid Modules #}
+<div class="bento-grid">
+  {# Quick Summary KPIs #}
+  <div class="panel bento-span-3" style="margin-bottom: 0;">
+    <h2 style="margin-bottom: 12px;">Quick Summary</h2>
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">Total Recordings</div>
+        <div class="kpi-val">{{ total_recordings }}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Last Screening Date</div>
+        <div class="kpi-val" style="font-size: 17px;">{{ last_screening_date or 'No runs yet' }}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Latest Risk / Confidence</div>
+        {% if latest_result %}
+          <div class="kpi-val" style="font-size: 17px;">
+            <span class="risk-pill risk-{{ latest_result.risk_band }}">{{ latest_result.risk_band }}</span>
+            <span class="muted" style="font-size: 13px; font-weight: 400;">({{ latest_result.confidence_pct }}% conf)</span>
+          </div>
+        {% else %}
+          <div class="kpi-val" style="font-size: 17px;">—</div>
+        {% endif %}
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Avg. Audio Quality (Voiced)</div>
+        <div class="kpi-val">{{ (avg_quality_score ~ '%') if avg_quality_score is not none else '—' }}</div>
+      </div>
+    </div>
+  </div>
+
+  {# Vocal Biomarker Trend Card #}
+  <div class="panel bento-span-2" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+      <h2 style="margin: 0;">Vocal Biomarker Trend</h2>
+      <div class="trend-controls" id="trendControls">
+        <button type="button" class="trend-btn active" data-metric="likelihood_pct">Probability (%)</button>
+        <button type="button" class="trend-btn" data-metric="jitter">Jitter (%)</button>
+        <button type="button" class="trend-btn" data-metric="shimmer">Shimmer (%)</button>
+        <button type="button" class="trend-btn" data-metric="hnr">HNR (dB)</button>
+      </div>
+    </div>
+    {% if trend_points|length > 0 %}
+      <svg id="trendChart" viewBox="0 0 560 170" style="width: 100%; height: 170px; display: block;" role="img" aria-label="Vocal biomarker trend chart"></svg>
+      <div id="trendCaption" class="muted" style="font-size: 12px; margin-top: 6px;"></div>
+    {% else %}
+      <p class="muted" style="margin: 24px 0;">Complete at least one voice test to view your biomarker trend over time.</p>
+    {% endif %}
+  </div>
+
+  {# Audio Setup & Preferences #}
+  <div class="panel bento-span-1" style="margin-bottom: 0;">
+    <h2 style="margin-bottom: 10px;">Audio Setup &amp; Preferences</h2>
+
+    <div class="pref-row">
+      <label for="micSelect" style="font-size: 13px; font-weight: 500; display: block; margin-bottom: 6px;">Preferred Microphone</label>
+      <div style="display: flex; gap: 8px;">
+        <select id="micSelect" style="flex: 1; min-width: 0;">
+          <option value="">Default system microphone</option>
+        </select>
+        <button type="button" id="testMicBtn" class="btn btn-sm btn-secondary">Check</button>
+      </div>
+      <div id="micStatus" class="muted" style="font-size: 12px; margin-top: 4px;">Sample rate: 16 kHz mono PCM · Raw audio deleted after analysis</div>
+    </div>
+
+    <div class="pref-row" style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div style="font-size: 13px; font-weight: 500;">Appearance</div>
+        <div class="muted" style="font-size: 12px;">Switch Light / Dark theme</div>
+      </div>
+      <button type="button" id="themeToggleBtn" class="btn btn-sm btn-secondary">Dark Mode</button>
+    </div>
+
+    <div class="pref-row">
+      <div style="font-size: 13px; font-weight: 500; margin-bottom: 8px;">Privacy &amp; Data Controls</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <a href="{{ url_for('profile_export') }}" class="btn btn-sm btn-secondary">Export Data (JSON)</a>
+        <form method="POST" action="{{ url_for('profile_delete_data') }}" onsubmit="return confirm('Delete all your screening recordings and results? This cannot be undone.');" style="margin: 0;">
+          <button type="submit" class="btn btn-sm btn-danger-outline">Delete My Data</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {# Recent Screenings Table / List #}
+  <div class="panel bento-span-3" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h2 style="margin: 0;">Recent Screenings</h2>
+      <a href="{{ url_for('history') }}" class="btn btn-sm btn-secondary">View All History</a>
+    </div>
+    {% if results %}
+      <div class="screenings-list">
+        {% for r in results %}
+          <div class="screening-row">
+            <div>
+              <strong>{{ 'Sustained Vowel (/a/)' if r.test_type == 'vowel' else 'Read Sentence' }}</strong>
+              <span class="muted" style="font-size: 12.5px; margin-left: 8px;">{{ r.created_at[:16].replace('T', ' ') }} UTC</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="risk-pill risk-{{ r.risk_band }}">{{ r.risk_band }} ({{ r.likelihood_pct }}%)</span>
+              <a href="{{ url_for('view_result', result_id=r.id) }}" class="btn btn-sm btn-secondary">Details</a>
+              <a href="{{ url_for('download_result_pdf', result_id=r.id) }}" class="btn btn-sm">Download PDF</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted" style="margin: 8px 0;">No screenings recorded yet. <a href="{{ url_for('test_vowel') }}">Start your first voice test</a>.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function() {
+  // Edit Profile toggle
+  var editPanel = document.getElementById('editProfilePanel');
+  var toggleBtn = document.getElementById('toggleEditProfileBtn');
+  var closeBtn = document.getElementById('closeEditProfileBtn');
+  if (toggleBtn && editPanel) {
+    toggleBtn.addEventListener('click', function() {
+      editPanel.style.display = editPanel.style.display === 'none' ? 'block' : 'none';
+    });
+  }
+  if (closeBtn && editPanel) {
+    closeBtn.addEventListener('click', function() {
+      editPanel.style.display = 'none';
+    });
+  }
+
+  // Theme toggle (persisted in localStorage)
+  var themeBtn = document.getElementById('themeToggleBtn');
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('voicescreen_theme', theme);
+    if (themeBtn) {
+      themeBtn.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+    }
+  }
+  var savedTheme = localStorage.getItem('voicescreen_theme') || 'light';
+  applyTheme(savedTheme);
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function() {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+  }
+
+  // Microphone enumeration & check
+  var micSelect = document.getElementById('micSelect');
+  var testMicBtn = document.getElementById('testMicBtn');
+  var micStatus = document.getElementById('micStatus');
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices && micSelect) {
+    navigator.mediaDevices.enumerateDevices().then(function(devices) {
+      var mics = devices.filter(function(d) { return d.kind === 'audioinput'; });
+      mics.forEach(function(m, idx) {
+        var opt = document.createElement('option');
+        opt.value = m.deviceId;
+        opt.textContent = m.label || ('Microphone ' + (idx + 1));
+        micSelect.appendChild(opt);
+      });
+      var savedMic = localStorage.getItem('voicescreen_mic_id');
+      if (savedMic) micSelect.value = savedMic;
+    }).catch(function() {});
+    micSelect.addEventListener('change', function() {
+      localStorage.setItem('voicescreen_mic_id', micSelect.value);
+    });
+  }
+  if (testMicBtn && micStatus) {
+    testMicBtn.addEventListener('click', function() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        micStatus.textContent = 'Microphone API unavailable in this browser.';
+        return;
+      }
+      micStatus.textContent = 'Checking microphone access...';
+      var constraints = micSelect && micSelect.value ? { audio: { deviceId: { exact: micSelect.value } } } : { audio: true };
+      navigator.mediaDevices.getUserMedia(constraints).then(function(stream) {
+        stream.getTracks().forEach(function(t) { t.stop(); });
+        micStatus.textContent = 'Microphone ready (16 kHz mono PCM supported).';
+      }).catch(function(err) {
+        micStatus.textContent = 'Microphone access denied or unavailable: ' + err.message;
+      });
+    });
+  }
+
+  // Vocal Biomarker Trend SVG Chart
+  var trendData = {{ trend_points | tojson }};
+  var svg = document.getElementById('trendChart');
+  var caption = document.getElementById('trendCaption');
+  var controls = document.getElementById('trendControls');
+
+  function renderTrend(metric) {
+    if (!svg || !trendData || trendData.length === 0) return;
+    var w = 560, h = 170, padL = 38, padR = 16, padT = 16, padB = 26;
+    var vals = trendData.map(function(d) { return Number(d[metric] || 0); });
+    var minV = Math.min.apply(null, vals);
+    var maxV = Math.max.apply(null, vals);
+    if (minV === maxV) { minV = Math.max(0, minV - 1); maxV = maxV + 1; }
+    var plotW = w - padL - padR;
+    var plotH = h - padT - padB;
+
+    var pts = vals.map(function(v, i) {
+      var x = trendData.length === 1 ? padL + plotW / 2 : padL + (i / (trendData.length - 1)) * plotW;
+      var y = padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+      return { x: x, y: y, v: v, d: trendData[i] };
+    });
+
+    var poly = pts.map(function(p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+    var html = '';
+    html += '<line x1="' + padL + '" y1="' + (h - padB) + '" x2="' + (w - padR) + '" y2="' + (h - padB) + '" stroke="currentColor" stroke-opacity="0.2" />';
+    html += '<text x="4" y="' + (padT + 8) + '" font-size="10" fill="currentColor" fill-opacity="0.65">' + maxV.toFixed(1) + '</text>';
+    html += '<text x="4" y="' + (h - padB) + '" font-size="10" fill="currentColor" fill-opacity="0.65">' + minV.toFixed(1) + '</text>';
+    if (pts.length > 1) {
+      html += '<polyline fill="none" stroke="#0f766e" stroke-width="2.5" points="' + poly + '" />';
+    }
+    pts.forEach(function(p) {
+      html += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#0f766e"><title>' + p.d.date + ': ' + p.v + '</title></circle>';
+    });
+    svg.innerHTML = html;
+    if (caption) {
+      var latest = pts[pts.length - 1];
+      caption.textContent = 'Showing ' + pts.length + ' recent run(s) · Latest (' + latest.d.date + '): ' + latest.v;
+    }
+  }
+
+  if (controls && svg) {
+    controls.addEventListener('click', function(e) {
+      if (e.target && e.target.classList.contains('trend-btn')) {
+        controls.querySelectorAll('.trend-btn').forEach(function(b) { b.classList.remove('active'); });
+        e.target.classList.add('active');
+        renderTrend(e.target.getAttribute('data-metric'));
+      }
+    });
+    renderTrend('likelihood_pct');
+  }
+})();
+</script>
 {% endblock %}

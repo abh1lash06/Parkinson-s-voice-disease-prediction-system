@@ -265,3 +265,14 @@ def delete_result_for_user(result_id: int, user_id: int) -> bool:
     )
     db.commit()
     return cur.rowcount > 0
+
+
+def delete_all_results_for_user(user_id: int) -> int:
+    """Delete all screening results belonging to user_id."""
+    db = get_db()
+    cur = db.execute(
+        "DELETE FROM screening_results WHERE user_id = ?",
+        (user_id,),
+    )
+    db.commit()
+    return cur.rowcount

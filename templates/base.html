@@ -3,46 +3,155 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}VoiceScreen{% endblock %} — Acoustic Screening</title>
+  <meta name="description" content="VoiceScreen measures 33 vocal biomarkers from a short voice recording to provide an experimental Parkinson's acoustic screening estimate." />
+  <title>{% block title %}VoiceScreen{% endblock %} | Acoustic Screening</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('favicon') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <style>
+    :root {
+      --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    html, body {
+      font-family: var(--font-sans);
+      font-style: normal;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono, code, pre { font-family: var(--font-mono); }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 1000;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .skip-link:focus { left: 16px; }
+
+    /* Named text styles (B1) */
+    .heading-1 { font-size: 60px; line-height: 60px; font-weight: 600; text-wrap: balance; }
+    .heading-2 { font-size: 48px; line-height: 48px; font-weight: 600; text-wrap: balance; }
+    .heading-3 { font-size: 36px; line-height: 40px; font-weight: 600; text-wrap: balance; }
+    .heading-4 { font-size: 30px; line-height: 36px; font-weight: 600; text-wrap: balance; }
+    .heading-5 { font-size: 24px; line-height: 32px; font-weight: 600; text-wrap: balance; }
+    .heading-6 { font-size: 20px; line-height: 28px; font-weight: 600; text-wrap: balance; }
+    .title-1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+    .title-2 { font-size: 18px; line-height: 28px; font-weight: 500; }
+    .title-3 { font-size: 16px; line-height: 24px; font-weight: 500; }
+    .title-4 { font-size: 14px; line-height: 20px; font-weight: 500; }
+    .body-3 { font-size: 16px; line-height: 24px; font-weight: 400; text-wrap: pretty; }
+    .body-6 { font-size: 14px; line-height: 20px; font-weight: 400; text-wrap: pretty; }
+    .caption-2 { font-size: 14px; line-height: 20px; font-weight: 400; }
+    .caption-4 { font-size: 12px; line-height: 16px; font-weight: 500; }
+
+    @media (max-width: 768px) {
+      .heading-1 { font-size: 36px; line-height: 40px; }
+      .heading-2 { font-size: 30px; line-height: 36px; }
+      .heading-3 { font-size: 24px; line-height: 32px; }
+    }
+
+    /* Floating compact navbar (B7) */
+    .floating-nav-wrap {
+      position: sticky;
+      top: 12px;
+      z-index: 50;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      margin-bottom: 16px;
+    }
+    .floating-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 8px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(15, 23, 20, 0.1);
+      box-shadow: 0 8px 24px rgba(15, 23, 20, 0.06);
+      max-width: 960px;
+      width: 100%;
+      transition: transform 500ms var(--ease-base), opacity 300ms var(--ease-base);
+    }
+    [data-theme="dark"] .floating-nav {
+      background: rgba(24, 24, 24, 0.85);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .btn, a.btn {
+      transition: transform 300ms var(--ease-base), background-color 300ms var(--ease-base), opacity 300ms var(--ease-base);
+    }
+    .btn:active, a.btn:active { transform: scale(0.98); }
+    .btn:focus-visible, a:focus-visible, button:focus-visible {
+      outline: 2px solid #0f766e;
+      outline-offset: 2px;
+    }
+
+    /* Scroll reveal (B7) */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 700ms var(--ease-base), transform 700ms var(--ease-base);
+    }
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-section {
+        opacity: 1;
+        transform: none;
+        transition: opacity 300ms ease;
+      }
+    }
+  </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="clinical-strip">
-      <div class="container">
-        <strong>Not a diagnosis — see a doctor:</strong> VoiceScreen provides an experimental voice screening estimate only.
-      </div>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <div class="clinical-strip">
+    <div class="container">
+      <strong>Not a diagnosis:</strong> VoiceScreen provides an experimental acoustic screening estimate only.
     </div>
+  </div>
 
-    <nav class="navbar" aria-label="Primary navigation">
-      <div class="container nav-inner">
-        <a class="brand" href="{{ url_for('home') }}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M2 12h4l3-7 4 14 3-9 2 2h4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span>VoiceScreen</span>
-        </a>
+  <div class="floating-nav-wrap">
+    <nav class="floating-nav" aria-label="Primary navigation">
+      <a class="brand" href="{{ url_for('home') }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M2 12h4l3-7 4 14 3-9 2 2h4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>VoiceScreen</span>
+      </a>
 
-        <div class="nav-links">
-          {% if user %}
-            <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
-            <a href="{{ url_for('test_vowel') }}" class="{{ 'active' if request.endpoint == 'test_vowel' else '' }}">Vowel test</a>
-            <a href="{{ url_for('test_reading') }}" class="{{ 'active' if request.endpoint == 'test_reading' else '' }}">Reading test</a>
-            <a href="{{ url_for('history') }}" class="{{ 'active' if request.endpoint == 'history' else '' }}">History</a>
-            <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profile</a>
-            <a href="{{ url_for('logout') }}">Logout</a>
-          {% else %}
-            <a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint == 'home' else '' }}">Overview</a>
-            <a href="{{ url_for('login') }}">Sign in</a>
-            <a href="{{ url_for('register') }}" class="nav-cta">Create account</a>
-          {% endif %}
-        </div>
+      <div class="nav-links">
+        {% if user %}
+          <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
+          <a href="{{ url_for('test_vowel') }}" class="{{ 'active' if request.endpoint == 'test_vowel' else '' }}">Vowel test</a>
+          <a href="{{ url_for('test_reading') }}" class="{{ 'active' if request.endpoint == 'test_reading' else '' }}">Reading test</a>
+          <a href="{{ url_for('history') }}" class="{{ 'active' if request.endpoint == 'history' else '' }}">History</a>
+          <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profile</a>
+          <a href="{{ url_for('logout') }}">Logout</a>
+        {% else %}
+          <a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint == 'home' else '' }}">Overview</a>
+          <a href="{{ url_for('login') }}">Sign in</a>
+          <a href="{{ url_for('register') }}" class="nav-cta">Start free test</a>
+        {% endif %}
       </div>
     </nav>
-  </header>
+  </div>
 
-  <main class="container entrance">
+  <main id="main-content" class="container">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
@@ -56,11 +165,30 @@
 
   <footer class="site-footer">
     <div class="container">
-      VoiceScreen research prototype &middot; Non-diagnostic screening estimate &middot; Not a diagnosis — see a doctor
+      VoiceScreen research prototype &middot; Non-diagnostic screening estimate &middot; Not a medical diagnosis
     </div>
   </footer>
 
   <script src="{{ url_for('static', filename='js/acoustic_canvas.js') }}"></script>
+  <script>
+    (function() {
+      var sections = document.querySelectorAll('.reveal-section');
+      if (!sections.length) return;
+      if (!('IntersectionObserver' in window)) {
+        sections.forEach(function(s) { s.classList.add('is-visible'); });
+        return;
+      }
+      var obs = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      sections.forEach(function(s) { obs.observe(s); });
+    })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

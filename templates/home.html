@@ -1,102 +1,320 @@
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
+{% block title %}VoiceScreen{% endblock %}
 
 {% block content %}
-<section class="hero-split">
+<style>
+  .lp-hero {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 32px;
+    align-items: center;
+    padding: 40px 0 64px;
+  }
+  @media (max-width: 900px) {
+    .lp-hero { grid-template-columns: 1fr; padding: 24px 0 48px; }
+  }
+  .lp-hero-title {
+    max-width: 680px;
+    margin: 0 0 16px;
+    background: linear-gradient(90deg, #000000 0%, #666666 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  [data-theme="dark"] .lp-hero-title {
+    background: linear-gradient(90deg, #FFFFFF 0%, #9B9B9B 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lp-hero-sub {
+    max-width: 680px;
+    margin: 0 0 24px;
+    color: var(--text-muted, #4b5563);
+  }
+  .lp-proof-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border, #d8e2dc);
+    background: #ffffff;
+  }
+  .lp-section {
+    padding: 48px 0;
+  }
+  .lp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 24px;
+  }
+  @media (max-width: 768px) {
+    .lp-grid-3 { grid-template-columns: 1fr; }
+  }
+  .lp-card {
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid var(--border, #d8e2dc);
+    background: #ffffff;
+    transition: transform 300ms var(--ease-base), border-color 300ms var(--ease-base);
+  }
+  .lp-card:hover {
+    transform: translateY(-2px);
+    border-color: #0f766e;
+  }
+  .tagline-reveal-wrap {
+    padding: 80px 0;
+  }
+  .tagline-reveal {
+    max-width: 680px;
+    margin: 0;
+  }
+  .reveal-word {
+    display: inline-block;
+    opacity: 0.28;
+    transition: opacity 500ms var(--ease-base);
+  }
+  .reveal-word.active {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-word { opacity: 1; transition: none; }
+  }
+  .faq-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+  }
+  @media (max-width: 768px) {
+    .faq-list { grid-template-columns: 1fr; }
+  }
+  .faq-item {
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border, #d8e2dc);
+    background: #ffffff;
+  }
+  .final-cta {
+    padding: 48px 32px;
+    border-radius: 16px;
+    border: 1px solid var(--border, #d8e2dc);
+    background: #ffffff;
+    text-align: center;
+    margin: 32px 0 48px;
+  }
+</style>
+
+{# 1. Hero #}
+<section class="lp-hero">
   <div>
-    <div class="sig-status">
+    <div class="lp-proof-line caption-4">
       <span class="sig-dot" aria-hidden="true"></span>
-      <span>16 kHz mono acoustic screening &middot; Raw audio deleted after analysis</span>
+      <span>0.992 holdout AUC across 397 voice recordings</span>
     </div>
-    <h1 class="font-display" style="font-size: clamp(38px, 4.5vw, 56px); margin-bottom: 16px;">
-      Screen your voice for Parkinson’s-like acoustic patterns
+    <h1 class="heading-1 lp-hero-title">
+      Screen your voice for<br />
+      Parkinsonian patterns<br />
+      in ten seconds
     </h1>
-    <p class="secondary" style="margin-bottom: 24px;">
-      Record a 5–10 second sustained vowel or short spoken sentence to measure 33 vocal biomarkers
-      (MFCCs, pitch, jitter, shimmer, HNR) with a participant-independent Random Forest model.
+    <p class="body-3 lp-hero-sub">
+      Record a sustained vowel or short spoken sentence to measure 33 vocal biomarkers
+      including pitch, jitter, shimmer, and harmonic clarity with zero audio retention.
     </p>
-    <div class="btn-row" style="margin-bottom: 20px;">
+    <div class="btn-row" style="margin-bottom: 16px;">
       {% if user %}
-        <a href="{{ url_for('test_vowel') }}" class="btn">Start sustained-vowel test</a>
-        <a href="{{ url_for('test_reading') }}" class="btn btn-secondary">Start reading test</a>
+        <a href="{{ url_for('dashboard') }}" class="btn">Start free voice test</a>
       {% else %}
-        <a href="{{ url_for('register') }}" class="btn">Create private account</a>
-        <a href="{{ url_for('login') }}" class="btn btn-secondary">Sign in</a>
+        <a href="{{ url_for('register') }}" class="btn">Start free voice test</a>
       {% endif %}
     </div>
-    <div class="disclaimer-box">
-      <strong>Not a diagnosis — see a doctor:</strong> VoiceScreen gives an experimental screening estimate only.
-    </div>
+    <p class="caption-2 muted" style="max-width: 680px;">
+      Experimental screening estimate only. Not a medical diagnosis.
+    </p>
   </div>
 
   <div class="panel" style="margin-bottom: 0;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-      <span style="font-weight: 500; font-size: 14px;">Acoustic signal instrument</span>
-      <span class="font-mono muted">/a/ &middot; 16 kHz PCM</span>
+      <span class="title-4">Acoustic signal instrument</span>
+      <span class="font-mono caption-4 muted">16 kHz mono PCM</span>
     </div>
     <div class="instrument-wrap">
       <canvas class="instrument-canvas" data-acoustic-viz="preview" aria-label="Acoustic waveform preview"></canvas>
       <div class="instrument-meta">
-        <span>33 extracted features</span>
-        <span class="font-mono">Low &lt;35% &middot; Mod 35–64% &middot; High &ge;65%</span>
+        <span>33 extracted biomarkers</span>
+        <span class="font-mono">Low &lt;35% &middot; Mod 35 to 64% &middot; High &ge;65%</span>
       </div>
     </div>
     <div class="grid-3" style="margin-top: 16px;">
       <div>
-        <div class="stat-label">Holdout AUC</div>
-        <div class="stat-value" style="font-size: 20px;">0.988</div>
+        <div class="caption-4 muted">Holdout AUC</div>
+        <div class="heading-6 font-mono">0.992</div>
       </div>
       <div>
-        <div class="stat-label">Holdout N</div>
-        <div class="stat-value" style="font-size: 20px;">397</div>
+        <div class="caption-4 muted">Holdout N</div>
+        <div class="heading-6 font-mono">397</div>
       </div>
       <div>
-        <div class="stat-label">Audio retention</div>
-        <div class="stat-value" style="font-size: 20px;">0s</div>
+        <div class="caption-4 muted">Audio retention</div>
+        <div class="heading-6 font-mono">0s</div>
       </div>
     </div>
   </div>
 </section>
 
-<div class="grid-asym">
-  <div class="panel">
-    <h2>Two standardized speech protocols</h2>
-    <p class="muted" style="margin-bottom: 16px;">Both tasks feed a single scikit-learn Random Forest classifier with a speech-mode flag.</p>
-    <div class="grid-2">
-      <div class="card">
-        <h3>Sustained vowel (/a/)</h3>
-        <p class="muted" style="margin-bottom: 12px;">
-          Hold a steady “AAAA” sound for 5–10 seconds to measure phonation stability, jitter, shimmer, and HNR.
-        </p>
-        <a href="{{ url_for('test_vowel' if user else 'login') }}" class="btn btn-sm btn-secondary">Open vowel test</a>
-      </div>
-      <div class="card">
-        <h3>Reading passage</h3>
-        <p class="muted" style="margin-bottom: 12px;">
-          Read a displayed English sentence aloud (up to 10 seconds) to evaluate connected speech prosody.
-        </p>
-        <a href="{{ url_for('test_reading' if user else 'login') }}" class="btn btn-sm btn-secondary">Open reading test</a>
-      </div>
-    </div>
+{# 2. Benefits #}
+<section class="lp-section reveal-section">
+  <h2 class="heading-3">Built for calm, private voice screening</h2>
+  <p class="body-3 muted" style="max-width: 680px; margin-top: 8px;">
+    Measure objective acoustic changes without clinic travel or stored audio files.
+  </p>
+  <div class="lp-grid-3">
+    <article class="lp-card">
+      <h3 class="title-2" style="margin-bottom: 8px;">Instant acoustic readout</h3>
+      <p class="body-6 muted">
+        Receive your risk band, confidence score, and 33 vocal biomarkers in under five seconds.
+      </p>
+    </article>
+    <article class="lp-card">
+      <h3 class="title-2" style="margin-bottom: 8px;">Zero audio storage</h3>
+      <p class="body-6 muted">
+        Raw microphone recordings are deleted immediately after feature extraction completes.
+      </p>
+    </article>
+    <article class="lp-card">
+      <h3 class="title-2" style="margin-bottom: 8px;">Doctor ready PDF report</h3>
+      <p class="body-6 muted">
+        Download a structured report with measured jitter, shimmer, HNR, and holdout metrics.
+      </p>
+    </article>
   </div>
+</section>
 
-  <div class="panel">
-    <h2>Risk band scale</h2>
-    <p class="muted">Example screening estimate at 28% (Low risk band).</p>
-    <div class="risk-scale-track">
-      <div class="risk-seg-low"></div>
-      <div class="risk-seg-mod"></div>
-      <div class="risk-seg-high"></div>
-      <div class="risk-marker" style="left: 28%;"></div>
-    </div>
-    <div class="risk-labels" style="margin-bottom: 16px;">
-      <span>0% Low</span>
-      <span>35% Mod</span>
-      <span>65%+ High</span>
-    </div>
-    <p class="muted" style="margin-bottom: 0;">
-      Every saved result includes a two-page ReportLab PDF with measured biomarkers, holdout validation metrics, and full medical disclaimers.
-    </p>
+{# 3. How it works #}
+<section class="lp-section reveal-section">
+  <h2 class="heading-3">How VoiceScreen works</h2>
+  <div class="lp-grid-3">
+    <article class="lp-card">
+      <div class="caption-4 font-mono muted" style="margin-bottom: 8px;">01</div>
+      <h3 class="title-2" style="margin-bottom: 8px;">Choose a speech task</h3>
+      <p class="body-6 muted">
+        Hold a steady vowel sound or read a short displayed English sentence for up to ten seconds.
+      </p>
+    </article>
+    <article class="lp-card">
+      <div class="caption-4 font-mono muted" style="margin-bottom: 8px;">02</div>
+      <h3 class="title-2" style="margin-bottom: 8px;">Extract 33 biomarkers</h3>
+      <p class="body-6 muted">
+        Our pipeline measures fundamental frequency, cycle perturbation, and spectral envelope stability.
+      </p>
+    </article>
+    <article class="lp-card">
+      <div class="caption-4 font-mono muted" style="margin-bottom: 8px;">03</div>
+      <h3 class="title-2" style="margin-bottom: 8px;">Review and export</h3>
+      <p class="body-6 muted">
+        Track trends across sessions in your profile and download a PDF summary for your clinician.
+      </p>
+    </article>
   </div>
-</div>
+</section>
+
+{# 4. Mandatory Tagline Reveal Section (B11) #}
+<section class="tagline-reveal-wrap" aria-label="Core screening philosophy">
+  <p class="heading-2 tagline-reveal" id="taglineReveal">
+    Early vocal changes often appear years before motor symptoms become obvious.
+    VoiceScreen turns a ten second recording into clear, private acoustic insight.
+  </p>
+</section>
+
+{# 5. FAQ #}
+<section class="lp-section reveal-section">
+  <h2 class="heading-3">Frequently asked questions</h2>
+  <div class="faq-list">
+    <article class="faq-item">
+      <h3 class="title-3" style="margin-bottom: 6px;">Is VoiceScreen a medical diagnosis?</h3>
+      <p class="body-6 muted">
+        No. VoiceScreen provides an experimental screening estimate only. Always consult a qualified physician for medical evaluation.
+      </p>
+    </article>
+    <article class="faq-item">
+      <h3 class="title-3" style="margin-bottom: 6px;">Are my voice recordings saved on the server?</h3>
+      <p class="body-6 muted">
+        No. Raw audio files are deleted immediately after the 33 acoustic features are extracted.
+      </p>
+    </article>
+    <article class="faq-item">
+      <h3 class="title-3" style="margin-bottom: 6px;">Which test should I take first?</h3>
+      <p class="body-6 muted">
+        Both protocols are validated. The reading passage achieved 0.9979 holdout AUC, while sustained vowel measures phonation stability.
+      </p>
+    </article>
+    <article class="faq-item">
+      <h3 class="title-3" style="margin-bottom: 6px;">What microphone do I need?</h3>
+      <p class="body-6 muted">
+        Any standard laptop or phone microphone works in a quiet room. You can check your microphone inside your profile preferences.
+      </p>
+    </article>
+    <article class="faq-item">
+      <h3 class="title-3" style="margin-bottom: 6px;">Can I upload an existing audio file?</h3>
+      <p class="body-6 muted">
+        Yes. Both test pages support live microphone recording as well as uploading WAV, MP3, OGG, or M4A recordings.
+      </p>
+    </article>
+    <article class="faq-item">
+      <h3 class="title-3" style="margin-bottom: 6px;">Can I delete my screening history?</h3>
+      <p class="body-6 muted">
+        Yes. You can export your data as JSON or delete all screening records anytime from your Profile preferences.
+      </p>
+    </article>
+  </div>
+</section>
+
+{# 6. Final CTA #}
+<section class="final-cta reveal-section">
+  <h2 class="heading-3" style="margin-bottom: 12px;">Ready to check your vocal biomarkers?</h2>
+  <p class="body-3 muted" style="max-width: 560px; margin: 0 auto 24px;">
+    Create a private account in seconds and run your first sustained vowel or reading screening.
+  </p>
+  {% if user %}
+    <a href="{{ url_for('dashboard') }}" class="btn">Start free voice test</a>
+  {% else %}
+    <a href="{{ url_for('register') }}" class="btn">Start free voice test</a>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function() {
+    var el = document.getElementById('taglineReveal');
+    if (!el) return;
+    var words = el.textContent.trim().split(/\s+/);
+    el.innerHTML = words.map(function(w) {
+      return '<span class="reveal-word">' + w + '</span>';
+    }).join(' ');
+
+    var spans = el.querySelectorAll('.reveal-word');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      spans.forEach(function(s) { s.classList.add('active'); });
+      return;
+    }
+
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          spans.forEach(function(span, idx) {
+            setTimeout(function() {
+              span.classList.add('active');
+            }, idx * 45);
+          });
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.35 });
+    obs.observe(el);
+  })();
+</script>
 {% endblock %}

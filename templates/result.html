@@ -13,6 +13,8 @@
     </div>
     <div class="btn-row">
       <a href="{{ url_for('download_result_pdf', result_id=result.id) }}" class="btn">Download 2-page PDF</a>
+      {% set wa_text = "VoiceScreen Screening Estimate (" ~ result.result_code ~ ")\nTest: " ~ ('Sustained Vowel (/a/)' if result.test_type == 'vowel' else 'Reading Passage') ~ "\nRisk Band: " ~ result.risk_band ~ " (" ~ result.likelihood_pct ~ "%)\nDate: " ~ result.created_at[:10] ~ "\n\nNote: Experimental acoustic screening estimate only — not a medical diagnosis." %}
+      <a href="https://wa.me/?text={{ wa_text | urlencode }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="background: #25D366; color: #fff; border-color: #25D366;">Share on WhatsApp</a>
       <a href="{{ url_for('history') }}" class="btn btn-secondary">History</a>
     </div>
   </div>
